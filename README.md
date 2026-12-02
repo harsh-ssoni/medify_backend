@@ -2,169 +2,155 @@
 
 ## Overview
 
-The Medify AI Backend is a comprehensive system designed to provide medical AI assistance. It includes components for inference, retrieval, and a web API. This documentation provides a detailed overview of the system's architecture, components, and setup instructions.
+The Medify AI Backend is a comprehensive system designed to provide medical AI assistance. It leverages a retrieval-Augmented Generation (RAG) model for context retrieval and a Groq model for generating answers. The system is built using FastAPI for the API layer, Sentence Transformers for embedding generation, and Faiss for efficient similarity search.
 
 ## Architecture
 
-The Medify AI Backend is built using Python and FastAPI. It consists of the following main components:
+The system is composed of several key components:
 
-1. **app.py**: The main FastAPI application that handles HTTP requests.
-2. **inference.py**: Contains the inference logic using the Groq API.
-3. **rag_engine.py**: Manages the retrieval of context using a FAISS index.
-
-## Components
-
-### app.py
-
-**Purpose**: The main FastAPI application that handles HTTP requests.
-
-**Endpoints**:
-- **GET /**: Returns a simple message indicating that the backend is running.
-- **GET /health**: Returns the health status of the backend.
-- **POST /chat**: Receives a user question, retrieves context, and generates a response.
-
-**Dependencies**:
-- `fastapi`: The web framework.
-- `pydantic`: Data validation and settings management using Python type annotations.
-
-**Example Usage**:
-```bash
-curl -X POST "http://localhost:10000/chat" -H "Content-Type: application/json" -d '{"question": "What are the symptoms of flu?"}'
-```
-
-### inference.py
-
-**Purpose**: Contains the inference logic using the Groq API.
-
-**Functions**:
-- `generate_answer(prompt)`: Generates a response to a given prompt using the Groq API.
-
-**Dependencies**:
-- `groq`: The Groq API client.
-
-**Example Usage**:
-```python
-from inference import generate_answer
-
-prompt = "What are the symptoms of flu?"
-response = generate_answer(prompt)
-print(response)
-```
-
-### rag_engine.py
-
-**Purpose**: Manages the retrieval of context using a FAISS index.
-
-**Functions**:
-- `retrieve_context(query, top_k=3)`: Retrieves the top-k context documents for a given query.
-
-**Dependencies**:
-- `faiss`: The FAISS library for similarity search.
-- `sentence_transformers`: The Sentence Transformers library for embedding generation.
-
-**Example Usage**:
-```python
-from rag_engine import retrieve_context
-
-query = "What are the symptoms of flu?"
-context = retrieve_context(query)
-print(context)
-```
+1. **RAG Engine**: Handles context retrieval using a Faiss index.
+2. **Inference Engine**: Generates answers using a Groq model.
+3. **API Layer**: Exposes endpoints for chat interactions.
 
 ## Setup Instructions
 
 ### Prerequisites
 
 - Python 3.10
-- Docker (optional, for containerized deployment)
+- Docker
 
 ### Installation
 
 1. **Clone the Repository**:
-    ```bash
+    ```sh
     git clone https://github.com/your-repo/medify-ai-backend.git
     cd medify-ai-backend
     ```
 
-2. **Create a Virtual Environment** (optional):
-    ```bash
+2. **Create a Virtual Environment** (optional but recommended):
+    ```sh
     python -m venv venv
     source venv/bin/activate  # On Windows use `venv\Scripts\activate`
     ```
 
 3. **Install Dependencies**:
-    ```bash
+    ```sh
     pip install -r requirements.txt
     ```
 
 4. **Download Cache Files**:
-    The cache files are automatically downloaded when the application starts.
+    The cache files are automatically downloaded when the application starts. Ensure you have internet access.
 
-### Running Locally
+### Environment Configuration
 
-1. **Start the Application**:
-    ```bash
-    uvicorn app:app --host 0.0.0.0 --port 10000
-    ```
-
-2. **Access the API**:
-    Open a web browser and navigate to `http://localhost:10000/docs` to access the interactive API documentation.
-
-### Containerized Deployment
-
-1. **Build the Docker Image**:
-    ```bash
-    docker build -t medify-backend .
-    ```
-
-2. **Run the Docker Container**:
-    ```bash
-    docker run -p 7860:7860 medify-backend
-    ```
-
-3. **Access the API**:
-    Open a web browser and navigate to `http://localhost:7860/docs` to access the interactive API documentation.
+Create a `.env` file with the following environment variables:
+```sh
+GROQ_API_KEY=your_groq_api_key
+MODEL_NAME=your_groq_model_name
+```
 
 ## Configuration
 
-The backend can be configured using environment variables. The following variables are used:
+The configuration for the system is managed through the `rag_engine.py` file. Key configuration parameters include:
 
-- `GROQ_API_KEY`: The API key for the Groq API.
-- `MODEL_NAME`: The name of the Groq model to use.
+- `CACHE_DIR`: Directory for storing cache files.
+- `CORPUS_FILE`, `EMBEDDINGS_FILE`, `INDEX_FILE`: Paths to the cache files.
+- `BASE_URL`: Base URL for downloading cache files.
+- `CORPUS_URL`, `EMBEDDINGS_URL`, `INDEX_URL`: URLs for downloading cache files.
 
-These variables can be set in a `.env` file or passed as environment variables when running the application.
+## APIs
+
+### Endpoints
+
+#### `/`
+
+- **Method**: GET
+- **Description**: Returns a welcome message.
+- **Example Response**:
+    ```json
+    {
+        "message": "Medify AI Backend Running"
+    }
+    ```
+
+#### `/health`
+
+- **Method**: GET
+- **Description**: Checks the health of the backend.
+- **Example Response**:
+    ```json
+    {
+        "status": "healthy"
+    }
+    ```
+
+#### `/chat`
+
+- **Method**: POST
+- **Description**: Handles chat interactions.
+- **Request Body**:
+    ```json
+    {
+        "question": "What are the symptoms of flu?"
+    }
+    ```
+- **Example Response**:
+    ```json
+    {
+        "question": "What are the symptoms of flu?",
+        "context": "Flu symptoms include fever, cough, and body aches.",
+        "response": "The symptoms of flu include fever, cough, and body aches."
+    }
+    ```
+
+## Database
+
+The system does not use a traditional database. Instead, it uses Faiss for efficient similarity search.
+
+## Authentication and Authorization
+
+The system does not require authentication or authorization for public access. For secure access, consider implementing authentication mechanisms.
 
 ## Error Handling
 
-The backend includes basic error handling for API requests and file downloads. Errors are returned as JSON responses with appropriate status codes.
+The system includes basic error handling for file downloads and model loading. More detailed error handling can be added as needed.
 
 ## Security Considerations
 
-- **API Key Management**: The `GROQ_API_KEY` should be kept secure and not exposed in the codebase.
-- **Input Validation**: The `ChatRequest` model ensures that the input question is not empty.
-- **Output Sanitization**: The generated responses are sanitized to ensure they are safe and medically relevant.
+- Ensure that the Groq API key is kept secure and not exposed in the codebase.
+- Use HTTPS for all API endpoints to protect data in transit.
 
 ## Deployment
 
-The backend can be deployed using Docker for containerized environments. The `Dockerfile` provides instructions for building and running the application in a Docker container.
+### Docker
+
+1. **Build the Docker Image**:
+    ```sh
+    docker build -t medify-ai-backend .
+    ```
+
+2. **Run the Docker Container**:
+    ```sh
+    docker run -d -p 7860:7860 medify-ai-backend
+    ```
 
 ## Troubleshooting
 
-- **Check Logs**: Review the application logs for any errors or warnings.
-- **Verify Dependencies**: Ensure all dependencies are installed correctly.
-- **Network Issues**: Ensure that the backend can access the Groq API and download cache files.
+- **Check Logs**: Review the logs for any errors or warnings.
+- **Network Issues**: Ensure that the cache files are accessible from the server.
+- **Dependencies**: Verify that all dependencies are installed correctly.
 
 ## Limitations
 
-- **Cache Size**: The cache size is limited by the available disk space.
-- **Performance**: The performance may be affected by the size of the corpus and the number of concurrent requests.
+- The system is designed for public use. For enterprise use, additional security and customization may be required.
+- The cache files are automatically downloaded. Ensure that the server has internet access.
 
 ## Future Improvements
 
-- **Scalability**: Implement load balancing and horizontal scaling for high traffic.
-- **Real-time Updates**: Add support for real-time updates to the corpus and embeddings.
-- **User Authentication**: Implement user authentication and authorization.
+- Add support for more complex queries.
+- Implement user authentication and authorization.
+- Enhance error handling and logging.
 
-## Conclusion
+---
 
-The Medify AI Backend is a robust system for providing medical AI assistance. It includes components for inference, retrieval, and a web API. This documentation provides a detailed overview of the system's architecture, components, and setup instructions.
+This documentation provides a comprehensive overview of the Medify AI Backend, including its architecture, setup instructions, APIs, and security considerations.
