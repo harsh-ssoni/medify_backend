@@ -12,6 +12,64 @@ The system is composed of several key components:
 2. **Inference Engine**: Generates answers using a Groq model.
 3. **API Layer**: Exposes endpoints for chat interactions.
 
+## Components
+
+### app.py
+
+**Purpose**: The main FastAPI application that handles HTTP requests.
+
+**Endpoints**:
+- **GET /**: Returns a simple message indicating that the backend is running.
+- **GET /health**: Returns the health status of the backend.
+- **POST /chat**: Receives a user question, retrieves context, and generates a response.
+
+**Dependencies**:
+- `fastapi`: The web framework.
+- `pydantic`: Data validation and settings management using Python type annotations.
+
+**Example Usage**:
+```bash
+curl -X POST "http://localhost:10000/chat" -H "Content-Type: application/json" -d '{"question": "What are the symptoms of flu?"}'
+```
+
+### inference.py
+
+**Purpose**: Contains the inference logic using the Groq API.
+
+**Function**:
+- **generate_answer(query)**: Generates an answer using the Groq model.
+
+**Dependencies**:
+- `groq`: The Groq API client.
+- `sentence_transformers`: For generating embeddings.
+
+**Example Usage**:
+```python
+from inference import generate_answer
+
+answer = generate_answer("What are the symptoms of flu?")
+print(answer)
+```
+
+### rag_engine.py
+
+**Purpose**: Manages the retrieval of context using a Faiss index.
+
+**Functions**:
+- **retrieve_context(query, top_k=3)**: Retrieves context using a Faiss index.
+
+**Dependencies**:
+- `faiss`: For efficient similarity search.
+- `sentence_transformers`: For generating embeddings.
+
+**Example Usage**:
+```python
+from rag_engine import retrieve_context
+
+context = retrieve_context("What are the symptoms of flu?")
+print(context)
+```
+
 ## Setup Instructions
 
 ### Prerequisites
@@ -39,77 +97,25 @@ The system is composed of several key components:
     ```
 
 4. **Download Cache Files**:
-    The cache files are automatically downloaded when the application starts. Ensure you have internet access.
+    The cache files are automatically downloaded during the installation process.
 
-### Environment Configuration
-
-Create a `.env` file with the following environment variables:
-```sh
-GROQ_API_KEY=your_groq_api_key
-MODEL_NAME=your_groq_model_name
-```
-
-## Configuration
-
-The configuration for the system is managed through the `rag_engine.py` file. Key configuration parameters include:
-
-- `CACHE_DIR`: Directory for storing cache files.
-- `CORPUS_FILE`, `EMBEDDINGS_FILE`, `INDEX_FILE`: Paths to the cache files.
-- `BASE_URL`: Base URL for downloading cache files.
-- `CORPUS_URL`, `EMBEDDINGS_URL`, `INDEX_URL`: URLs for downloading cache files.
-
-## APIs
-
-### Endpoints
-
-#### `/`
-
-- **Method**: GET
-- **Description**: Returns a welcome message.
-- **Example Response**:
-    ```json
-    {
-        "message": "Medify AI Backend Running"
-    }
+5. **Build and Run the Docker Image**:
+    ```sh
+    docker build -t medify-ai-backend .
+    docker run -p 10000:10000 medify-ai-backend
     ```
 
-#### `/health`
+6. **Access the API**:
+    Open a web browser and navigate to `http://localhost:10000/chat` to interact with the backend.
 
-- **Method**: GET
-- **Description**: Checks the health of the backend.
-- **Example Response**:
-    ```json
-    {
-        "status": "healthy"
-    }
-    ```
+## Environment Configuration
 
-#### `/chat`
+The following environment variables are required for the system to function:
 
-- **Method**: POST
-- **Description**: Handles chat interactions.
-- **Request Body**:
-    ```json
-    {
-        "question": "What are the symptoms of flu?"
-    }
-    ```
-- **Example Response**:
-    ```json
-    {
-        "question": "What are the symptoms of flu?",
-        "context": "Flu symptoms include fever, cough, and body aches.",
-        "response": "The symptoms of flu include fever, cough, and body aches."
-    }
-    ```
+- `REGFORGE_API_URL`: The public HTTPS address of your RegForge API.
+- `REGFORGE_PROJECT_TOKEN`: The project token from RegForge.
 
-## Database
-
-The system does not use a traditional database. Instead, it uses Faiss for efficient similarity search.
-
-## Authentication and Authorization
-
-The system does not require authentication or authorization for public access. For secure access, consider implementing authentication mechanisms.
+These variables can be set in a `.env` file or as environment variables in your deployment environment.
 
 ## Error Handling
 
@@ -131,26 +137,64 @@ The system includes basic error handling for file downloads and model loading. M
 
 2. **Run the Docker Container**:
     ```sh
-    docker run -d -p 7860:7860 medify-ai-backend
+    docker run -p 10000:10000 medify-ai-backend
+    ```
+
+### Kubernetes
+
+1. **Create a Deployment**:
+    ```yaml
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: medify-backend
+    spec:
+      replicas: 3
+      selector:
+        matchLabels:
+          app: medify-backend
+      template:
+        metadata:
+          labels:
+            app: medify-backend
+        spec:
+          containers:
+          - name: medify-backend
+            image: medify-ai-backend
+            ports:
+            - containerPort: 10000
+    ```
+
+2. **Create a Service**:
+    ```yaml
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: medify-backend
+    spec:
+      selector:
+        app: medify-backend
+      ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 10000
     ```
 
 ## Troubleshooting
 
-- **Check Logs**: Review the logs for any errors or warnings.
-- **Network Issues**: Ensure that the cache files are accessible from the server.
-- **Dependencies**: Verify that all dependencies are installed correctly.
+- **Check Logs**: Use `docker logs <container_id>` to view logs for troubleshooting.
+- **Verify Dependencies**: Ensure all dependencies are installed correctly.
+- **Check Network**: Ensure that the system can access the Groq API and other external services.
 
 ## Limitations
 
-- The system is designed for public use. For enterprise use, additional security and customization may be required.
-- The cache files are automatically downloaded. Ensure that the server has internet access.
+- The system does not support authentication or authorization for public access.
+- Error handling is basic and can be improved.
 
 ## Future Improvements
 
-- Add support for more complex queries.
-- Implement user authentication and authorization.
-- Enhance error handling and logging.
+- Implement authentication and authorization mechanisms.
+- Add more detailed error handling.
+- Improve performance and scalability.
 
----
-
-This documentation provides a comprehensive overview of the Medify AI Backend, including its architecture, setup instructions, APIs, and security considerations.
+This documentation provides a comprehensive overview of the Medify AI Backend, its architecture, components, and setup instructions. By following these guidelines, developers can understand, maintain, debug, extend, and deploy the project effectively.
